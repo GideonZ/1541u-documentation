@@ -14,7 +14,7 @@ Entry and Exit
 
 ``C=`` denotes the Commodore key. For example, ``C=+O`` means: hold the Commodore key, then press ``O``.
 
-To open the monitor, use one of the following:
+To open the monitor, first open the device menu, then use one of the following:
 
 -  Press ``C=+O``.
 -  Press ``F5``, open ``Developer``, then select ``Machine Code Monitor``.
@@ -36,6 +36,9 @@ expression, a popup, a command prompt or edit mode, and closes the monitor only 
 data, in ASCII and Screen editing and in the ASCII and Screen rows of the Number popup, use ``RUN/STOP`` or ``ESC``
 instead.
 
+In Debug mode, ``RUN/STOP`` and ``ESC`` leave Debug and stay in the monitor, while ``←`` closes the monitor, leaving
+Debug on the way. The breakpoint list closes with ``RUN/STOP``, ``ESC`` or ``C=+P``.
+
 Two shortcuts act on the machine rather than on the view, and both work from a memory view and from edit mode:
 
 +----------+---------------------------------------------------------------------------------------------------+
@@ -48,8 +51,44 @@ Two shortcuts act on the machine rather than on the view, and both work from a m
 |          | takes effect the next time the menu opens.                                                        |
 +----------+---------------------------------------------------------------------------------------------------+
 
-Neither has a confirmation. A backend that cannot reach a reset reports ``RESET UNAVAILABLE`` and leaves the machine,
-the view and edit mode unchanged.
+Neither has a confirmation. Outside Debug, ``C=+R`` closes the monitor. In Debug it also works from the help screen
+and from popups, and Debug stays on after the reset. A device that cannot reach a reset reports ``RESET UNAVAILABLE``
+and leaves the machine, the view and edit mode unchanged. A device that has no choice of interface, such as an
+Ultimate-II+ cartridge, answers ``C=+I`` with ``INTERFACE SWAP UNAVAILABLE`` and keeps the monitor open.
+
+Access Modes
+------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 28 18 36
+
+   * - Mode
+     - C64 while the monitor is open
+     - Video stream
+     - Use this when
+   * - UI Freeze
+     - Frozen
+     - Shows the monitor
+     - You want full-screen monitor use, automatic freezing, or monitor output in the video stream.
+   * - UI Overlay on HDMI
+     - Running. It can be frozen with ``Z``, or stopped in Debug
+     - Does not show the monitor
+     - You want to use the monitor while the C64 keeps running.
+   * - Telnet
+     - Running. It can be frozen with ``Z``, or stopped in Debug
+     - Does not show the monitor
+     - You want to use the monitor from another machine or in an automated way.
+
+Freezing with ``Z`` needs an Ultimate 64.
+
+While the machine is frozen, the firmware's own menu is using screen RAM, the 2 KB above it, and color RAM for its
+display. The monitor reads and writes those three ranges, ``$0400``-``$07FF``, ``$0800``-``$0FFF`` and
+``$D800``-``$DBFF``, in the copy taken at freeze time, which is put back when the machine unfreezes. What you see and
+edit there is the frozen program's memory rather than the menu on the screen in front of you, and an edit lands in
+the program when it resumes.
+
+To switch between UI Freeze and UI Overlay on an Ultimate 64, press ``C=+I`` and open the monitor again.
 
 Screen Layout
 -------------
@@ -122,6 +161,11 @@ Example:
 
 .. image:: ../media/monitor/assembly_view.png
    :alt: Monitor Assembly view at $E011
+
+The highlighted address is where disassembly starts: the rows below it are decoded forward from it, and the rows
+above it are context. Changing bytes before the highlighted address can refresh those context rows, but it does not
+change where the highlighted instruction starts. To decode from a different byte, move there with the cursor keys or
+``J``.
 
 Assembly view is also a full inline assembler: in edit mode it offers opcode completion as you type. See :ref:`machine-monitor-inline-assembler`.
 
@@ -246,12 +290,14 @@ Some keys modify the current view instead of switching to another view.
 +-------------+----------------------------------------------------------------------+
 | Screen      | Toggles the monitor-local screen charset between ``U/G`` and ``L/U`` |
 +-------------+----------------------------------------------------------------------+
-| Other views | Ignored                                                              |
+| Other views | Shows the popup ``UNDOC IN ASM, CASE IN SCR``                        |
 +-------------+----------------------------------------------------------------------+
 
 In Assembly view, enabling undocumented opcodes affects how bytes are decoded and how assembly completion behaves.
 
 In Screen view, ``U`` changes only the monitor-local interpretation of screen codes. It does not change the live C64 character set.
+
+In Debug mode, ``U`` is Step Out. Leave Debug to use the toggle.
 
 ``W``: Width Mode
 ~~~~~~~~~~~~~~~~~
@@ -268,6 +314,8 @@ Screen   Fixed-width, 32 bytes per row
 Assembly Variable-width, 1 to 3 bytes
 ======== ======================================
 
+In the ASCII, Screen and Assembly views, ``W`` shows the popup ``WIDTH ONLY IN MEMORY/BINARY VIEW``.
+
 Binary width details:
 
 -  ``1``, ``2``, and ``3`` show one, two, or three bytes as bit fields with a trailing hex preview.
@@ -278,14 +326,20 @@ Navigation and Context
 ----------------------
 
 -  ``J``: jump to an address.
--  ``G``: exit the monitor and execute from an address.
+-  ``G``: execute from an address. The prompt offers the last address used. Where the menu holds the machine frozen,
+   the monitor closes. Over Telnet, and in an overlay on a running machine, it stays open.
 -  ``F1`` or ``Shift+Space``: page up.
 -  ``F7`` or ``Space``: page down.
+-  ``Up``/``Down``: in Assembly view, move to the previous or next instruction.
+-  ``Left``/``Right``: in Assembly view, outside edit mode, move the start of disassembly back or forward by one byte.
 -  ``Enter``: in Assembly view, follow the target of a jumpable instruction, or return to the most recent saved source location when the current instruction is not jumpable and the follow stack is non-empty.
 -  ``O``: cycle CPU port banking, ``CPU0``..\ ``CPU7``.
 -  ``Shift+O``: cycle the VIC bank override.
--  ``Z``: toggle freeze when the backend supports it.
--  ``P``: toggle poll mode in the local monitor. Poll mode is unavailable over telnet.
+-  ``Z``: freeze or unfreeze the running machine, so registers and I/O stay stable across many reads and writes. In
+   UI Freeze the machine is already frozen and ``Z`` shows ``FREEZE ONLY IN OVERLAY MODE``. On a cartridge it shows
+   ``FREEZE UNAVAILABLE``.
+-  ``P``: toggle poll mode, which redraws the view continuously. Over Telnet it shows
+   ``POLL MODE UNAVAILABLE OVER TELNET``. Starting Debug turns it off.
 
 Addresses in command prompts are hexadecimal.
 
@@ -294,7 +348,7 @@ Follow/Return
 
 Follow code flow in the Assembly view:
 
--  ``Enter`` follows the resolved target when the cursor is on a jumpable instruction such as ``JMP``, ``JSR``, ``BEQ``, ``BNE``, ``BCC``, ``BCS``, ``BMI``, ``BPL``, ``BVC``, or ``BVS``.
+-  ``Enter`` follows the resolved target when the cursor is on a jumpable instruction: ``JSR``, ``JMP``, ``BEQ``, ``BNE``, ``BCC``, ``BCS``, ``BMI``, ``BPL``, ``BVC``, or ``BVS``. For an indirect ``JMP``, the monitor follows the address stored in the vector.
 -  ``Enter`` returns to the most recent saved source location when the current Assembly instruction is not jumpable and the follow stack is non-empty.
 -  The follow stack holds up to 10 return locations. When it is full, the oldest entry is discarded and the newest 10 are kept.
 -  After each successful follow or return, the bottom row shows a compact zero-based follow-stack status for about 2 seconds, for example ``F1 JMP $E000`` and ``F0 RET $A000``.
@@ -328,7 +382,8 @@ Value   Meaning
 ``RAM`` RAM
 ======= ===========================
 
-``VIC0``..\ ``VIC3`` show the selected VIC bank controlled through CIA 2 port A at ``$DD00``, with base address ``$0000``, ``$4000``, ``$8000``, or ``$C000``.
+``VIC0``..\ ``VIC3`` show the selected VIC bank controlled through CIA 2 port A at ``$DD00``, with base address ``$0000``, ``$4000``, ``$8000``, or ``$C000``. Selecting a bank with ``Shift+O`` writes ``$DD00``,
+so it can affect the running program.
 
 Cartridges can further affect the CPU-visible memory map through the expansion-port ``GAME`` and ``EXROM`` lines.
 
@@ -345,7 +400,7 @@ moves the view. In UI Freeze mode the machine is stopped and the two stay in ste
 After a machine reset, the next fresh monitor open syncs its view bank to the executing bank. Closing and reopening
 the monitor with no reset in between keeps a view bank chosen with ``O``.
 
-An Ultimate-II+ has no monitor-selectable CPU bank. It reports the executing bank instead, in the same fields, as
+An Ultimate-II+ has no monitor-selectable CPU bank, and ``O`` shows ``CPU BANK UNAVAILABLE``. It reports the executing bank instead, in the same fields, as
 soon as it has read the 6510's port. Until then its footer carries the VIC bank alone::
 
    CPU VIEW  VIC0 $0000
@@ -369,7 +424,7 @@ Edit behavior is view-specific:
 +----------+----------------------------------------------------------------------------------+
 | Screen   | Type screen characters using the active Screen charset mode                      |
 +----------+----------------------------------------------------------------------------------+
-| Binary   | Type ``0`` or ``Space`` to clear the selected bit; type ``1`` or ``*`` to set it |
+| Binary   | Type ``0``, ``.`` or ``Space`` to clear a bit; type ``1`` or ``*`` to set it     |
 +----------+----------------------------------------------------------------------------------+
 | Assembly | Edit instructions inline with mnemonic completion and direct operand typing      |
 +----------+----------------------------------------------------------------------------------+
@@ -387,7 +442,12 @@ Binary       Clears the selected bit
 Assembly     Replaces the current instruction with ``NOP`` bytes; clears a ``DATA`` row to ``$00``
 ============ =====================================================================================
 
-In Assembly view, if an inline edit is already active, ``DEL`` first cancels the current line edit state.
+In Memory view, ``DEL`` first discards a half-typed byte. In Assembly view, ``DEL`` first undoes what you have typed
+on the current instruction.
+
+In Assembly edit mode, ``Left``/``Right`` move between the editable parts of an instruction and on into the
+neighbouring row, ``Up``/``Down`` move to the previous or next instruction, and ``Return`` moves to the next one. A
+branch operand is typed as its target address. A digit that would put the target out of branch range is ignored.
 
 .. _machine-monitor-inline-assembler:
 
@@ -418,8 +478,11 @@ Range mode anchors the current address. The selected span runs from the anchor a
 
 While range mode is active:
 
--  ``C=+C`` copies the selected span.
--  Pressing ``R`` again also copies the selected span and exits range mode.
+-  ``C=+C`` copies the selected span and exits range mode.
+-  Pressing ``R`` again does the same.
+
+Paste writes the copied bytes from the cursor address onwards and moves the cursor past them. With nothing copied it
+shows ``?CLIP``.
 
 Number Tool
 -----------
@@ -437,7 +500,29 @@ The number tool is a compact base-conversion and overwrite popup for the current
 .. image:: ../media/monitor/number_tool.png
    :alt: Monitor Number tool showing one byte in five forms
 
-In Assembly view, the number tool targets the operand bytes of the current instruction when possible.
+In Assembly view, the number tool targets the operand bytes of the current instruction when possible. The popup title
+shows the target address and whether the target is a ``BYTE`` or a ``WORD``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Key
+     - Action
+   * - ``Up``/``Down``
+     - Select the row to type in
+   * - Typing
+     - Build a new value in the selected row's notation
+   * - ``DEL``
+     - Remove the last typed character
+   * - ``Return``
+     - Write the new value to the target
+   * - ``C=+C``
+     - Copy the value and close
+   * - ``+`` ``-`` ``*`` ``/``
+     - Open the calculator
+   * - ``RUN/STOP``
+     - Close without writing
 
 The ASCII and Screen rows in the number tool use the same mappings as the ASCII and Screen views.
 
@@ -449,7 +534,7 @@ In the Number popup, press ``+``, ``-``, ``*``, or ``/`` to open the calculator.
 .. image:: ../media/monitor/calculator.png
    :alt: Monitor Number tool calculator evaluating an expression
 
-Press ``Return`` or ``=`` to evaluate the expression. Press ``RUN/STOP`` to cancel. On success, the popup returns to the compact conversion layout and refreshes all rows with the result.
+Press ``Return`` or ``=`` to evaluate the expression. Press ``RUN/STOP`` to cancel. On success, the popup returns to the compact conversion layout and refreshes all rows with the result. A failed evaluation shows ``SYNTAX``, ``RANGE``, or ``DIV/0``.
 
 Expressions may contain one or more values separated by ``+``, ``-``, ``*``, or ``/``. \* and / are evaluated before + and -. Division is unsigned integer division and truncates toward zero.
 
@@ -505,6 +590,8 @@ corresponding destination address. Relative branches, zero-page operands, refere
 incomplete instructions are left unchanged. Without the fourth field, ``Transfer`` copies the bytes and changes
 nothing.
 
+After a relocating transfer, a popup shows how many operands were changed.
+
 The scan range is independent of the range being copied. It may be shorter than the copy, longer than it, or
 somewhere else entirely, which is what lets a pointer that is not itself moving be brought with the block::
 
@@ -520,12 +607,16 @@ copy is left alone, since writing its operand would put one byte in the copy and
 .. image:: ../media/monitor/hunt_search.png
    :alt: Monitor Hunt search prompt
 
-Matches are listed in a result picker:
+``Hunt`` matches and ``Compare`` differences are listed in a result picker, which holds up to 256 entries. An empty
+result shows ``No matches`` or ``No differences``.
 
 .. image:: ../media/monitor/hunt_results.png
    :alt: Monitor Hunt result picker
 
--  ``Return``: jump to the selected match.
+-  ``Up``/``Down``: select an entry.
+-  ``F1``/``F7``: page up or down.
+-  ``HOME``/``END``: select the first or last entry.
+-  ``Return``: jump to the selected address.
 -  ``RUN/STOP``: close the picker.
 
 A command prompt accepts only characters that can occur in the command being entered; other keys are ignored. Parsing
@@ -561,7 +652,8 @@ This example uses a short program at ``$C000``::
    C020  INX
    C021  RTS
 
-#. Open the monitor and press ``D``. The monitor switches to the Assembly view and shows ``Dbg`` in the header.
+#. Open the monitor and press ``D``. In any view, the monitor switches to the Assembly view and shows ``Dbg`` in the
+   header.
 #. Press ``J``, type ``C000`` and press ``RETURN``. The cursor is now on the first instruction.
 #. Press ``T``. The 6510 executes ``LDA #$2A`` and stops. The two rows above the footer now show the CPU registers,
    and the next instruction is marked ``>LDX #$05<``.
@@ -595,16 +687,17 @@ that point.
    * - ``RUN/STOP`` or ``ESC``
      - Leave Debug and stay in the monitor. If Edit mode is also on, the first press leaves Edit and the second
        leaves Debug.
-   * - ``C=+O``
+   * - ``C=+O`` or ``←``
      - Leave Debug and close the monitor.
    * - ``C=+R``
      - Reset the C64. Debug stays on, with blank registers, as when you first press ``D``.
 
-When you leave Debug, the program continues from where it stopped. See `Leaving Debug`_.
+Pressing the menu button, or disconnecting the Telnet client, closes the monitor and leaves Debug. When you leave
+Debug, the program continues from where it stopped. See `Leaving Debug`_.
 
 Debug is available in UI Freeze, UI Overlay and Telnet mode, but only one Debug session can run at a time. If another
-session already has the debugger, pressing ``D`` shows ``DEBUG IN USE``. A session that has not responded for 3
-seconds is taken over.
+session already has the debugger, pressing ``D`` shows ``DEBUG IN USE``. That session releases the debugger when it
+leaves Debug or closes its monitor, or when its Telnet client disconnects.
 
 Debug Keys
 ~~~~~~~~~~
@@ -712,8 +805,8 @@ is shown on the ``RTS`` row.
 
 ``G`` (Continue) runs the program until it reaches an enabled breakpoint. If the program is stopped on a breakpoint,
 ``G`` first executes that instruction, so the same breakpoint does not stop it again straight away. If no breakpoint
-is enabled, ``G`` lets the program run at full speed and ends Debug. On the C64 screen the monitor closes; a Telnet
-session stays open.
+is enabled, ``G`` lets the program run at full speed. In UI Freeze and UI Overlay the monitor closes. Over Telnet
+it stays open in Debug, with blank registers.
 
 ``K`` (Continue To Cursor) runs until the program reaches the Assembly cursor address. An enabled breakpoint on the
 way stops it earlier.
@@ -761,9 +854,10 @@ This differs from a real run only when the instruction accesses I/O:
    instead of twice, and an indexed read that crosses a page does not make the extra dummy read.
 -  An instruction that writes ``$01`` still changes the banking, because it runs on the real 6510.
 
-In UI Freeze mode, a Step Over of a ``JSR`` into ROM and a Step Out from ROM are completed one instruction at a time
-while the machine stays frozen. This stops early at an enabled breakpoint, at an instruction the debugger cannot step
-(``BRK`` or an undocumented opcode), or after 8192 instructions. Press the same key, or ``G``, to continue.
+While the menu on the HDMI or C64 screen holds the machine frozen, a Step Over of a ``JSR`` into ROM and a Step Out
+from ROM are completed one instruction at a time and the machine stays frozen. This stops early at an enabled
+breakpoint, at an instruction the debugger cannot step (``BRK`` or an undocumented opcode), or after 8192
+instructions. Press the same key, or ``G``, to continue.
 
 On an Ultimate-II+ or II+L cartridge, the debugger can only stop and step code in RAM. See `Hardware Support`_.
 
@@ -776,6 +870,7 @@ There are 10 breakpoints, numbered ``0`` to ``9``.
    shows ``NO FREE BRK SLOT``.
 -  An Assembly row with a breakpoint shows ``[BRKn]`` before its memory tag, for example ``[BRK2][KRN]``. If you have
    given the breakpoint a label, the label is shown instead, for example ``[LOOP][KRN]``.
+-  ``C=+P`` also opens the breakpoint list outside Debug, once at least one breakpoint is set.
 -  Only enabled breakpoints stop the program. A disabled breakpoint keeps its address but has no effect. All
    execution commands obey enabled breakpoints.
 -  Breakpoints stay set when you reset the C64 with ``C=+R``, leave Debug or close the monitor. They are cleared when
@@ -807,7 +902,8 @@ instead.
 Breakpoint List
 ^^^^^^^^^^^^^^^
 
-``C=+P`` opens the breakpoint list. The help row at the bottom uses the short names shown in brackets.
+``C=+P`` opens the breakpoint list. Each slot shows ``SET``, ``OFF`` for a disabled breakpoint, or ``EMPTY``. The
+help row at the bottom uses the short names shown in brackets.
 
 .. image:: ../media/monitor/debug_breakpoints.png
    :alt: Breakpoint list with two breakpoints set
@@ -823,6 +919,7 @@ Key                       Action
 ``E``                     Enable or disable the breakpoint (``Enbl``)
 ``DEL``                   Clear the breakpoint (``Res``)
 ``RUN/STOP`` or ``C=+P``  Close the list
+``C=+O``                  Close the monitor
 ========================= ===========================================================
 
 Jumping to a breakpoint only moves the view, and selects the memory bank the breakpoint was set in. The program stays
@@ -892,7 +989,7 @@ The two messages that start with ``Step`` appear on the bottom row. All others a
      - An enabled breakpoint is in ROM, which a cartridge cannot change. Clear it or set it in RAM.
        ``A BRK IN ROM BLOCKS DEBUG`` means the same when the address is not known.
    * - ``DEBUG IN USE``
-     - Another session has the debugger. Close it there, or wait 3 seconds if it no longer responds.
+     - Another session has the debugger. Close it there or disconnect the owning Telnet client.
 
 Leaving Debug
 ~~~~~~~~~~~~~
@@ -1023,6 +1120,10 @@ Examples:
 | ``0801,0002,0010`` | Load ``$0010`` bytes from offset ``$0002`` to ``$0801`` |
 +--------------------+---------------------------------------------------------+
 
+The monitor remembers the load parameters and offers them the next time. A load that starts at ``$0801`` also sets the
+BASIC end-of-program pointers, so the program can be run with ``RUN``. A load that would run past ``$FFFF`` is
+refused with ``LOAD WRAPS PAST $FFFF``.
+
 Save
 ~~~~
 
@@ -1030,6 +1131,8 @@ Save is a two-step flow:
 
 1. Enter the byte range to save.
 2. Pick or create the destination file.
+
+After a load or a save, a popup shows the file name, address range and byte count.
 
 Save syntax:
 
@@ -1042,12 +1145,14 @@ The range is inclusive. Save writes a normal PRG file with a two-byte load addre
 .. image:: ../media/monitor/save_range.png
    :alt: Monitor Save range prompt
 
-In the file picker, pick an existing file to overwrite it, or choose ``<< Create new file >>`` to write a new file:
+In the file picker, pick an existing file to overwrite it, or choose ``<< Create New File >>`` to write a new file.
+The monitor asks before it overwrites a file, and the ``<< Create New File >>`` entry only appears in directories that
+can be written to:
 
 .. image:: ../media/monitor/save_picker.png
    :alt: Monitor Save destination picker
 
-Selecting ``<< Create new file >>`` prompts for the new file name:
+Selecting ``<< Create New File >>`` prompts for the new file name:
 
 .. image:: ../media/monitor/save_filename.png
    :alt: Monitor Save new file name prompt
@@ -1055,14 +1160,14 @@ Selecting ``<< Create new file >>`` prompts for the new file name:
 Bookmarks
 ---------
 
-The monitor has 10 persistent bookmark slots.
+The monitor has 10 bookmark slots. They are stored in the device configuration and survive a power cycle.
 
 -  List bookmarks with ``C=+B``.
 -  Jump directly to a slot with ``C=+0`` .. ``C=+9``.
 
 Each bookmark stores:
 
--  Label
+-  Label, up to 6 characters
 -  Address
 -  View ID
 -  View width or width mode where applicable
@@ -1080,28 +1185,10 @@ Key             Action
 ``L``           Edit the label
 ``DEL``         Reset the slot to its default
 ``0``..\ ``9``  Jump directly to that slot
+``RUN/STOP``    Close the popup
 =============== =================================================
 
 Default slots are aimed at common C64 locations:
 
 .. image:: ../media/monitor/bookmarks.png
    :alt: Monitor bookmarks popup with default slots
-
-Additional Notes
-----------------
-
-Use **UI Freeze** mode when the monitor output must be captured in the video stream.
-
-Use **UI Overlay on HDMI** mode when polling is needed to observe live changes.
-
-While the machine is frozen, the firmware's own menu is using screen RAM, the 2 KB above it, and color RAM for its
-display. The monitor reads and writes those three ranges, ``$0400``-``$07FF``, ``$0800``-``$0FFF`` and
-``$D800``-``$DBFF``, in the copy taken at freeze time, which is put back when the machine unfreezes. What you see and
-edit there is the frozen program's memory rather than the menu on the screen in front of you, and an edit lands in
-the program when it resumes.
-
-To switch between UI Freeze and UI Overlay modes:
-
-1. Exit the monitor.
-2. Press ``C=+I``.
-3. Reopen the monitor.
