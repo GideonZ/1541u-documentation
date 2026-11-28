@@ -446,7 +446,7 @@ The number tool is a compact base-conversion and overwrite popup for the current
 .. image:: ../media/monitor/number_tool.png
    :alt: Monitor Number tool showing one byte in five forms
 
-In Assembly view, the number tool targets the operand of the current instruction; for an instruction without an operand it targets the byte after the instruction.
+In Assembly view, the number tool targets the operand of the current instruction; for an instruction without an operand it targets the byte after the instruction. On a ``DATA`` row it targets the byte under the cursor.
 
 The ASCII and Screen rows in the number tool use the same mappings as the ASCII and Screen views.
 
@@ -532,8 +532,8 @@ copy is left alone, since writing its operand would put one byte in the copy and
 .. image:: ../media/monitor/hunt_search.png
    :alt: Monitor Hunt search prompt
 
-Matches are listed in a result picker. Its header shows the selected match and the number of matches, for example
-``Hunt results  1/20``:
+``Hunt`` and ``Compare`` list their results in a picker. Its header shows the selected match and the number of
+matches, for example ``Hunt results  1/20``:
 
 .. image:: ../media/monitor/hunt_results.png
    :alt: Monitor Hunt result picker
@@ -542,8 +542,8 @@ Matches are listed in a result picker. Its header shows the selected match and t
 -  ``RUN/STOP``: close the picker.
 
 A command prompt accepts only characters that can occur in the command being entered; other keys are ignored. Parsing
-and validation still happen on ``Return``. On Fill and Transfer, ``Return`` does nothing while the placeholder is
-untouched.
+and validation still happen on ``Return``. On Fill and Transfer, ``Return`` on the untouched placeholder
+closes the prompt without running the command.
 
 Debugger
 --------
@@ -583,7 +583,7 @@ Starting and Leaving Debug
 
 ``D`` starts Debug in the Assembly view. It turns Poll off, because ``P`` sets breakpoints. Starting Debug runs nothing.
 
-Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D`` and ``G`` start at the cursor address. ``K`` starts at the address of the last jump made in Debug, or at the address where Debug started, and runs to the cursor. After a stop, ``T``, ``D``, ``U``, ``G`` and ``K`` continue from the stop.
+Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D`` and ``G`` start at the cursor address. ``K`` starts where Debug started and runs to the cursor. After a stop, ``T``, ``D``, ``U``, ``G`` and ``K`` continue from the stop.
 
 .. list-table::
    :header-rows: 1
@@ -695,12 +695,15 @@ Stepping and Running
 
 The CPU executes from the memory banked in through ``$01``, not from the bank selected with ``O``. After each stop on an Ultimate 64, the view switches to the bank the CPU is using.
 
--  ``T`` executes one instruction. It refuses an ``RTS`` whose return address does not follow a ``JSR``.
+-  ``T`` executes one instruction. An ``RTS`` goes to the address on the stack. Outside a subroutine entered with
+   ``T``, it is refused when that address does not follow a ``JSR``.
 -  ``D`` runs a ``JSR`` as one step, including calls into KERNAL or BASIC. For any other instruction it does the same as ``T``.
 -  ``U`` needs a stop first. After ``T`` into subroutines it works at any depth. After a breakpoint or ``K`` inside a subroutine it works while the return address is on top of the stack. Otherwise it shows ``NOT IN SUBROUTINE``.
 -  ``G`` runs until an enabled breakpoint. With no enabled breakpoint, the program runs freely and Debug ends; on the C64 or HDMI screen the monitor also closes.
 -  ``K`` runs until the cursor address, or an earlier enabled breakpoint.
--  ``U``, ``G`` and ``K`` step past a breakpoint the program is stopped on. It stays set, and stops the program the next time it gets there.
+-  ``U``, ``G`` and ``K`` step past a breakpoint the program is stopped on. It stays set, and stops the program the next time it gets there. If it is on a ``BRK`` or an undocumented opcode, it stays unarmed for that whole run, and ``G`` is refused when no other breakpoint is enabled.
+
+On the Ultimate 64, a ``BRK`` in the program also stops ``G`` and ``K``.
 
 If no breakpoint is reached within a few seconds, the debugger shows ``DEBUG TIMEOUT``.
 
@@ -724,6 +727,8 @@ Code in ROM, and in RAM under ROM, is limited until the program has stopped once
    * - BASIC or KERNAL ROM
      - ``G``, ``K``, and ``D`` on a ``JSR``
 
+
+``T``, ``D``, ``U`` and ``K`` write their own ``BRK`` into I/O space. Cartridge RAM at ``$DE00-$DFFF`` can execute it. A register changes instead, and the debugger shows ``PATCH FAILED`` if it does not read back ``$00``.
 
 To get the first stop, set a breakpoint, move the cursor to where execution should start and press ``G``, or use ``D`` on a ``JSR``.
 
@@ -835,11 +840,11 @@ The two messages that start with ``Step`` appear on the bottom row. All others a
    * - ``UNSAFE TARGET``
      - The next instruction is a ``BRK``, or an ``RTS`` / ``RTI`` before the first stop.
    * - ``NOT IN SUBROUTINE``
-     - ``U`` found no caller, or ``T`` / ``D`` met an ``RTS`` with no matching ``JSR``. Set a breakpoint at the return address and press ``G``.
+     - ``U`` found no caller, or ``T`` / ``D`` met an ``RTS`` with no matching ``JSR`` outside a subroutine entered with ``T``. Set a breakpoint at the return address and press ``G``.
    * - ``RETURN NOT REACHED``
      - ``U`` did not stop at the caller.
    * - ``PATCH FAILED``
-     - The address is in I/O or a reserved range, or memory did not accept the ``BRK``.
+     - A breakpoint is in I/O, the address is in a reserved range or is RAM under a banked-in ROM on a cartridge, or memory did not accept the ``BRK``.
    * - ``NO FREE BRK SLOT``
      - All 10 breakpoints are in use.
    * - ``BRK <memory>, CPU <memory>; not mapped now``
