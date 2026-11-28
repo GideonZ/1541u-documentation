@@ -62,8 +62,8 @@ Header
 
 -  Shows the current view, cursor address, and active modes.
 -  Mode indicators may include ``Undoc``, ``Range``, ``Frz``, ``Poll``, ``Dbg``, or ``EDIT``.
--  Where an indicator leaves too little room, as ``Range`` does in the Screen and Binary views, the header omits the
-   word ``MONITOR``.
+-  While range selection (``R``) is active in the Screen or Binary view, the header omits the word ``MONITOR``, so that
+   the address fits beside the ``Range`` indicator.
 -  Each indicator has a fixed slot, counted back from the right edge. ``Undoc`` and ``Range`` share one slot, and
    ``Poll`` and ``Dbg`` share another, so only one of each pair appears at a time.
 
@@ -583,7 +583,7 @@ Starting and Leaving Debug
 
 ``D`` starts Debug in the Assembly view. It turns Poll off, because ``P`` sets breakpoints. Starting Debug runs nothing.
 
-Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D`` and ``G`` start at the cursor address. ``K`` starts where Debug started and runs to the cursor. After a stop, ``T``, ``D``, ``U``, ``G`` and ``K`` continue from the stop.
+Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D`` and ``G`` start at the cursor address. ``K`` starts where Debug started and runs to the cursor. Moving the view with the cursor keys, ``J``, a bookmark or a follow does not change where execution starts. After a stop, ``T``, ``D``, ``U``, ``G`` and ``K`` continue from the stop.
 
 .. list-table::
    :header-rows: 1
@@ -866,10 +866,11 @@ Leaving Debug
 
 When you leave Debug, the program continues from where it stopped. The debugger removes every ``BRK`` it wrote and restores the vectors and ``$00`` / ``$01``.
 
--  With KERNAL banked in, interrupts are enabled, so the cursor, keyboard and jiffy clock keep working.
--  With KERNAL banked out (bit 1 of ``$01`` clear), the interrupt flag stays as the program had it.
+-  With KERNAL and I/O banked in, interrupts are enabled, so the cursor, keyboard and jiffy clock keep working.
+-  With KERNAL banked out (bit 1 of ``$01`` clear) or the character ROM banked in (bit 2 clear), the interrupt flag
+   stays as the program had it.
 
-To keep interrupts disabled in a program with KERNAL banked in, for example between ``SEI`` and ``CLI`` in a raster routine, do not leave Debug there. Set a breakpoint after the ``CLI`` and press ``G``.
+To keep interrupts disabled in a program with KERNAL and I/O banked in, for example between ``SEI`` and ``CLI`` in a raster routine, do not leave Debug there. Set a breakpoint after the ``CLI`` and press ``G``.
 
 Debug Help
 ~~~~~~~~~~
