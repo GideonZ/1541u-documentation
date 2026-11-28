@@ -32,11 +32,10 @@ To close the monitor:
 -  Press ``RUN/STOP``, ``ESC``, or the C64's top-left ``←`` key when no edit operation or popup is active.
 
 ``RUN/STOP``, ``ESC`` and ``←`` are one Back action. Each press closes one active layer, such as the help, a number
-expression, a popup, a command prompt or edit mode, and closes the monitor only once nothing is left. In Debug mode,
-``RUN/STOP`` and ``ESC`` leave Debug and stay in the monitor. The breakpoint list
-closes with ``RUN/STOP``, ``ESC`` or ``C=+P``, and a message box with an ``Ok`` button closes with ``RETURN``. Where
-``←`` is data, in ASCII and Screen editing and in the ASCII and Screen rows of the Number popup, use ``RUN/STOP`` or
-``ESC`` instead.
+expression, a popup, a command prompt or edit mode, and closes the monitor only once nothing is left. In Debug mode
+it leaves Debug and stays in the monitor; in Edit mode it leaves Edit first. The breakpoint list also closes with
+``C=+P``, and a message box with an ``Ok`` button closes with ``RETURN``. Where ``←`` is data, in ASCII and Screen
+editing and in the ASCII and Screen rows of the Number popup, use ``RUN/STOP`` or ``ESC`` instead.
 
 Two shortcuts act on the machine rather than on the view, and both work from a memory view and from edit mode:
 
@@ -63,6 +62,8 @@ Header
 
 -  Shows the current view, cursor address, and active modes.
 -  Mode indicators may include ``Undoc``, ``Range``, ``Frz``, ``Poll``, ``Dbg``, or ``EDIT``.
+-  Where an indicator leaves too little room, as ``Range`` does in the Screen and Binary views, the header omits the
+   word ``MONITOR``.
 -  Each indicator has a fixed slot, counted back from the right edge. ``Undoc`` and ``Range`` share one slot, and
    ``Poll`` and ``Dbg`` share another, so only one of each pair appears at a time.
 
@@ -155,7 +156,8 @@ keeps the code around it runnable; ``NOP`` means nothing in a region that is not
 The two-byte row is how the bytes are shown, not what a range is made of. A range anchored with ``R`` on a ``DATA``
 byte covers the bytes between its ends: anchoring on ``$D001``, moving right to ``$D002`` and pressing ``R`` copies
 those two bytes and nothing else. A range that starts on a decoded instruction still takes that instruction whole, so
-a range may cross between code and data without either end losing bytes.
+a range may cross between code and data without either end losing bytes. In edit mode, ``C=+C``, ``N`` and ``R`` on
+a ``DATA`` row take the byte under the cursor; ``N`` and ``R`` are available there from the second byte of a row.
 
 Binary View
 ~~~~~~~~~~~
@@ -297,7 +299,8 @@ Follow/Return
 
 Follow code flow in the Assembly view:
 
--  ``Enter`` follows the resolved target when the cursor is on a jumpable instruction such as ``JMP``, ``JSR``, ``BEQ``, ``BNE``, ``BCC``, ``BCS``, ``BMI``, ``BPL``, ``BVC``, or ``BVS``.
+-  ``Enter`` follows the resolved target when the cursor is on a jumpable instruction such as ``JMP``, ``JSR``, ``BEQ``, ``BNE``, ``BCC``, ``BCS``, ``BMI``, ``BPL``, ``BVC``, or ``BVS``. For ``JMP`` indirect the monitor reads the vector and follows the
+   address stored there; as on the 6510, a vector at ``$xxFF`` takes its high byte from ``$xx00``.
 -  ``Enter`` returns to the most recent saved source location when the current Assembly instruction is not jumpable and the follow stack is non-empty.
 -  The follow stack holds up to 10 return locations. When it is full, the oldest entry is discarded and the newest 10 are kept.
 -  After each successful follow or return, the bottom row shows a compact zero-based follow-stack status for about 2 seconds, for example ``F1 JMP $E000`` and ``F0 RET $A000``.
@@ -390,7 +393,9 @@ Binary       Clears the selected bit
 Assembly     Replaces the current instruction with ``NOP`` bytes; clears a ``DATA`` row to ``$00``
 ============ =====================================================================================
 
-In Assembly view, ``DEL`` first undoes what you have typed on the current instruction.
+In Memory view, ``DEL`` first rolls back a half-typed nibble. In Assembly view, ``DEL`` first undoes what you have
+typed on the current instruction. Moving to another address discards a half-typed digit; in Assembly view, a digit
+that is already written stays in memory.
 
 .. _machine-monitor-inline-assembler:
 
@@ -444,6 +449,9 @@ The number tool is a compact base-conversion and overwrite popup for the current
 In Assembly view, the number tool targets the operand of the current instruction; for an instruction without an operand it targets the byte after the instruction.
 
 The ASCII and Screen rows in the number tool use the same mappings as the ASCII and Screen views.
+
+``Up`` and ``Down`` select a row, and typing builds a new value in that row's notation. ``DEL`` removes the last typed
+character; with none left, the popup previews the target.
 
 Calculator
 ~~~~~~~~~~
@@ -524,7 +532,8 @@ copy is left alone, since writing its operand would put one byte in the copy and
 .. image:: ../media/monitor/hunt_search.png
    :alt: Monitor Hunt search prompt
 
-Matches are listed in a result picker:
+Matches are listed in a result picker. Its header shows the selected match and the number of matches, for example
+``Hunt results  1/20``:
 
 .. image:: ../media/monitor/hunt_results.png
    :alt: Monitor Hunt result picker
@@ -533,7 +542,8 @@ Matches are listed in a result picker:
 -  ``RUN/STOP``: close the picker.
 
 A command prompt accepts only characters that can occur in the command being entered; other keys are ignored. Parsing
-and validation still happen on ``Return``.
+and validation still happen on ``Return``. On Fill and Transfer, ``Return`` does nothing while the placeholder is
+untouched.
 
 Debugger
 --------
@@ -573,7 +583,7 @@ Starting and Leaving Debug
 
 ``D`` starts Debug in the Assembly view. It turns Poll off, because ``P`` sets breakpoints. Starting Debug runs nothing.
 
-Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D`` and ``G`` start at the cursor address. After a stop, ``T``, ``D``, ``U`` and ``K`` continue from the stop.
+Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D`` and ``G`` start at the cursor address. ``K`` starts at the address of the last jump made in Debug, or at the address where Debug started, and runs to the cursor. After a stop, ``T``, ``D``, ``U``, ``G`` and ``K`` continue from the stop.
 
 .. list-table::
    :header-rows: 1
@@ -583,7 +593,7 @@ Until the first stop the CPU registers are unknown and shown blank. ``T``, ``D``
      - Effect
    * - ``C=+D``
      - Leave Debug.
-   * - ``RUN/STOP`` or ``ESC``
+   * - ``←``, ``RUN/STOP``, ``ESC``
      - Leave Debug. In Edit mode, the first press leaves Edit.
    * - ``C=+O``
      - Leave Debug and close the monitor.
@@ -688,8 +698,9 @@ The CPU executes from the memory banked in through ``$01``, not from the bank se
 -  ``T`` executes one instruction. It refuses an ``RTS`` whose return address does not follow a ``JSR``.
 -  ``D`` runs a ``JSR`` as one step, including calls into KERNAL or BASIC. For any other instruction it does the same as ``T``.
 -  ``U`` needs a stop first. After ``T`` into subroutines it works at any depth. After a breakpoint or ``K`` inside a subroutine it works while the return address is on top of the stack. Otherwise it shows ``NOT IN SUBROUTINE``.
--  ``G`` runs until an enabled breakpoint, and runs past a breakpoint the program is stopped on. With no enabled breakpoint, the program runs freely; on the C64 or HDMI screen the monitor closes.
+-  ``G`` runs until an enabled breakpoint. With no enabled breakpoint, the program runs freely and Debug ends; on the C64 or HDMI screen the monitor also closes.
 -  ``K`` runs until the cursor address, or an earlier enabled breakpoint.
+-  ``U``, ``G`` and ``K`` step past a breakpoint the program is stopped on. It stays set, and stops the program the next time it gets there.
 
 If no breakpoint is reached within a few seconds, the debugger shows ``DEBUG TIMEOUT``.
 
@@ -738,7 +749,9 @@ There are 10 breakpoints, numbered ``0`` to ``9``.
 Breakpoints Under ROM and I/O
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-At ``$A000-$BFFF``, ``$D000-$DFFF`` and ``$E000-$FFFF``, a breakpoint belongs to the memory selected with ``O`` when you set it, as shown by the memory tag. ``$E000`` in KERNAL and ``$E000`` in RAM are separate breakpoints. A breakpoint stops the program only while the program has that memory banked in.
+At ``$A000-$BFFF``, ``$D000-$DFFF`` and ``$E000-$FFFF``, a breakpoint belongs to the memory selected with ``O`` when you set it, as shown by the memory tag. ``$E000`` in KERNAL and ``$E000`` in RAM are separate breakpoints. A breakpoint stops the program only while the program has that memory banked in. A breakpoint in I/O is refused with ``PATCH FAILED`` when the program is run.
+
+An Ultimate-II+ or II+L cartridge has no ``O`` selection: at ``$A000-$BFFF`` and ``$E000-$FFFF``, a breakpoint belongs to the memory the CPU has banked in when you set it. A breakpoint in RAM there is also refused with ``PATCH FAILED`` if the program is run while ROM is banked in. RAM under I/O cannot have a breakpoint on a cartridge.
 
 If it is not banked in when you set the breakpoint, the monitor shows ``BRK <memory>, CPU <memory>; not mapped now``: the memory of the breakpoint, then the memory the CPU has at that address.
 
@@ -775,7 +788,7 @@ Breakpoint List
      - Enable or disable the breakpoint (``Enbl``)
    * - ``DEL``
      - Clear the breakpoint (``Res``)
-   * - ``RUN/STOP``, ``ESC`` or ``C=+P``
+   * - ``←``, ``RUN/STOP``, ``ESC``, ``C=+P``
      - Close the list
    * - ``C=+O``
      - Close the monitor
@@ -800,7 +813,7 @@ Memory the Debugger Uses
      - The debugger's own code and the saved CPU registers.
 
 
-The debugger also changes the vectors at ``$FFFA`` and ``$FFFE`` temporarily and uses a few stack bytes below ``SP``. Keep no data in ``$0340-$03FB``. A breakpoint in ``$0314-$0319`` or ``$035D-$03FB`` is refused with ``PATCH FAILED`` when the program is run.
+The debugger also changes the vectors at ``$FFFA`` and ``$FFFE`` temporarily and uses a few stack bytes below ``SP``. Keep no data in ``$0340-$03FB``. Leaving Debug while the program is stopped puts back what the debugger wrote there, except ``$035D-$0377`` and ``$0387-$0389``, which the CPU runs to return to the program. A breakpoint in ``$0314-$0319`` or ``$0340-$03FB`` is refused with ``PATCH FAILED`` when the program is run.
 
 Debug Messages
 ~~~~~~~~~~~~~~
@@ -818,7 +831,7 @@ The two messages that start with ``Step`` appear on the bottom row. All others a
    * - ``Step Over: run to a breakpoint 1st``
      - ``D`` on an instruction in ROM, other than a ``JSR``, before the first stop.
    * - ``UNSUPPORTED OPCODE``
-     - ``T`` or ``D`` met an undocumented opcode, which cannot be stepped.
+     - ``T`` or ``D`` met an undocumented opcode. The program stays stopped.
    * - ``UNSAFE TARGET``
      - The next instruction is a ``BRK``, or an ``RTS`` / ``RTI`` before the first stop.
    * - ``NOT IN SUBROUTINE``
@@ -826,7 +839,7 @@ The two messages that start with ``Step`` appear on the bottom row. All others a
    * - ``RETURN NOT REACHED``
      - ``U`` did not stop at the caller.
    * - ``PATCH FAILED``
-     - The address is in a reserved range, or the memory did not accept the ``BRK``.
+     - The address is in I/O or a reserved range, or memory did not accept the ``BRK``.
    * - ``NO FREE BRK SLOT``
      - All 10 breakpoints are in use.
    * - ``BRK <memory>, CPU <memory>; not mapped now``
@@ -915,6 +928,9 @@ File I/O
 
 Files may exist directly in the Ultimate filesystem or inside a disk image such as ``.D64``.
 
+The Load and Save file picker ignores ``C=+O``, ``C=+R`` and ``C=+I``. Load and Save use the whole file name, up to 127
+characters.
+
 Load
 ~~~~
 
@@ -994,7 +1010,7 @@ The range is inclusive. Save writes a normal PRG file with a two-byte load addre
    :alt: Monitor Save range prompt
 
 In the file picker, pick an existing file, or choose ``<< Create New File >>`` to write a new file. The monitor asks
-before it overwrites a file.
+before it overwrites a file; answering ``No`` leaves the file unchanged and returns to the monitor.
 
 .. image:: ../media/monitor/save_picker.png
    :alt: Monitor Save destination picker
