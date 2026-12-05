@@ -181,10 +181,10 @@ socket.
 
 The one exception is a remote host of ``0.0.0.0``. The socket then accepts
 datagrams from any sender whose source port equals the remote port; datagrams
-from other source ports are dropped. Use such a socket only to receive. A
-WRITE on it goes out as a link-layer broadcast to ``0.0.0.0``. To send, use a
-socket opened to the subnet broadcast address or to the peer. This describes
-how the firmware behaves today.
+from other source ports are dropped. Use such a socket only to receive: a
+WRITE on it is refused with ``12,SEND ERROR`` and nothing is sent. To send,
+use SEND_TO, or a socket opened to the subnet broadcast address or to the
+peer.
 
 Sending to the subnet broadcast address needs no socket option, because
 lwIP's broadcast filters (``IP_SOF_BROADCAST`` and
@@ -236,6 +236,107 @@ Response: A 2-byte value indicating the number of bytes successfully
 sent, LSB first.
 
 Status: ``00,OK``.
+
+NET_CMD_SEND_TO (0x17)
+~~~~~~~~~~~~~~~~~~~~~~
+
+Command format: ``$03 $17 <SOCKET_HANDLE> <A> <B> <C> <D> <PORT_LSB> <PORT_MSB> <DATA...>``
+
+Sends one datagram from a UDP socket to the address and port given in
+the command. The socket's own remote address, set by OPEN_UDP,
+OPEN_UDP_LOCAL or SET_PEER, is left as it was, so one socket can talk to
+several addresses.
+
+Parameters: The socket must be a UDP socket opened through the UCI
+(OPEN_UDP or OPEN_UDP_LOCAL). The address is four bytes, ``A.B.C.D``,
+and the port a 16-bit value (Little-Endian). The datagram follows the
+port and may be 0 to 886 bytes long: a command is at most 895 bytes, and
+the header takes 9 of them. The address may be a subnet broadcast
+address. It must not be ``0.0.0.0``, and the port must not be 0.
+
+Response: A 2-byte value indicating the number of bytes sent, LSB first.
+
+Status: ``00,OK``, or one of:
+
+- ``81,INVALID PARAMS`` if the handle is not a UDP socket opened through
+  the UCI, or the command is shorter than the header or has more than
+  886 bytes of datagram
+- ``82,PARAMETER(S) OUT OF RANGE`` if the address is ``0.0.0.0`` or the
+  port is 0
+- ``12,SEND ERROR: <errno>`` if the datagram could not be sent
+
+To find out whether the firmware has this command, send
+``$03 $17 $FF $00 $00 $00 $00 $00 $00``, which names no open socket.
+Firmware that has the command answers ``81,INVALID PARAMS`` and sends
+nothing; firmware that does not answers ``21,UNKNOWN COMMAND``.
+
+NET_CMD_RECV_FROM (0x18)
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Command format: ``$03 $18 <SOCKET_HANDLE> <LEN_LSB> <LEN_MSB>``
+
+Reads one datagram from a UDP socket, together with the address and port
+it came from. Like READ_SOCKET it never waits: a socket with no datagram
+queued answers at once.
+
+Parameters: The socket must be a UDP socket opened through the UCI. The
+length requested is a 16-bit value (Little-Endian) from 1 to 1472, the
+largest datagram that reaches the device. The command must be exactly
+five bytes long and cannot be sent with the no-reply flag set, because
+the reply is the datagram and a command that drops it would lose one.
+
+Response: The data channel begins with an 8-byte header: the number of
+payload bytes, LSB first (2 bytes), the source address, ``A B C D`` (4
+bytes), and the source port, LSB first (2 bytes). The payload follows
+immediately. A reply of up to 1472 payload bytes may span several
+blocks, as for READ_SOCKET. With no datagram queued, the data channel
+carries only ``$FF $FF``, and the status is ``02,NO DATA``.
+
+Status: ``00,OK``, or one of:
+
+- ``02,NO DATA: <errno>`` if no datagram is queued
+- ``04,DATAGRAM TRUNCATED: <n>`` if the datagram was longer than the
+  length requested: the rest is gone, and ``<n>`` is its full length
+- ``81,INVALID PARAMS`` if the handle is not a UDP socket opened through
+  the UCI, or the command has the wrong length or the no-reply flag
+- ``82,PARAMETER(S) OUT OF RANGE`` if the length is 0 or more than 1472
+
+A socket opened with OPEN_UDP, or with OPEN_UDP_LOCAL to a remote host
+other than ``0.0.0.0``, only receives datagrams from its remote address
+and port. To receive from any sender, open it with OPEN_UDP_LOCAL to
+``0.0.0.0``, or set the peer to ``0.0.0.0`` port 0 with SET_PEER.
+
+NET_CMD_SET_PEER (0x19)
+~~~~~~~~~~~~~~~~~~~~~~~
+
+Command format: ``$03 $19 <SOCKET_HANDLE> <A> <B> <C> <D> <PORT_LSB> <PORT_MSB>``
+
+Connects a UDP socket to a new remote address and port, in place of the
+one it was opened with.
+
+Parameters: The socket must be a UDP socket opened through the UCI. The
+command must be exactly nine bytes long. The address is four bytes,
+``A.B.C.D``, and the port a 16-bit value (Little-Endian). The socket
+then receives only datagrams from that address and port, and WRITE_SOCKET
+sends to it. With ``0.0.0.0`` and port 0 the socket is disconnected: it
+receives datagrams from any source on its local port, and WRITE_SOCKET
+fails, so it sends only with SEND_TO. An address of ``0.0.0.0`` with a
+port other than 0, or a port of 0 with another address, is refused.
+
+Datagrams that were already queued stay queued, whatever their source:
+the filter applies when a datagram arrives, not when it is read. RECV_FROM
+reports the source of each.
+
+Response: Three bytes: the Socket Handle, followed by the local port the
+socket is bound to (Little-Endian), as for OPEN_UDP_LOCAL.
+
+Status: ``00,OK``, or one of:
+
+- ``81,INVALID PARAMS`` if the handle is not a UDP socket opened through
+  the UCI, or the command is not nine bytes long
+- ``82,PARAMETER(S) OUT OF RANGE`` if only one of address and port is 0
+- ``11,ERROR ON CONNECT: <errno>`` if the socket could not be connected.
+  The socket is then left disconnected, not on its old remote.
 
 NET_CMD_GET_RANDOM (0x20)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
