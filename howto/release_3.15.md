@@ -1,4 +1,4 @@
-# 1541 Ultimate Firmware 3.15
+# Ultimate Firmware 3.15
 
 Firmware 3.15 is a major update for the Ultimate product family, bringing new remote-control and development features, improved disk-drive and USB compatibility, new cartridge and SID hardware support, and a large number of stability and networking fixes.
 
