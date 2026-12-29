@@ -105,6 +105,10 @@ Printer configuration items
      both RAW and ASCII output mode, if the file already exists, the new
      data will be appended to it.
 
+-  | The output types *SVG (1520 plotter)* and *SVG (1520 realistic)* make
+     it a Commodore 1520 plotter instead of a printer. See
+     :doc:`howto/plotter`.
+
 -  | **Printer ink density**: Low, Medium or High (default is Medium)
    | You can consider this as “how strong is the pin impact on the
      paper”. *Low* will only print very small dots and *High* larger
