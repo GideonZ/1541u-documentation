@@ -306,16 +306,33 @@ DOS_CMD_COPY_UI_PATH (0x15)
 
 Command format: ``$01 $15``
 
-The “Copy User Interface Path” is issued to continue using the path that
-was already opened in the file browser. This enables the use of relative
-paths in the software.
+The “Copy User Interface Path” command changes into the directory that
+the file browser was in when it last launched a program. This enables a
+program to use paths relative to the place it was started from.
 
 The command is executed and then falls through to the “Get Path”
-command; thus it will return the current path which the file browser is
-at.
+command; thus it will return the new current path as a data packet.
 
-This command has been deprecated since firmware version 3.0 onwards and
-will return ``99,FUNCTION NOT IMPLEMENTED``.
+A launch of a PRG file from the file browser is remembered, as is “Run
+Disk” on a disk image. For a program started from inside a disk image,
+the command changes into the directory that holds the image (the
+outermost one, if images are nested), not into the image itself.
+
+The directory is forgotten when the C64 is reset or switched off, and
+when something else is launched, for instance a cartridge, a tape, a SID
+file or a program sent through the network. Paths of 256 characters or
+more are not remembered. A program that is loaded from BASIC is not
+noticed, so the command then still refers to the earlier launch.
+
+The status channel reports one of the following. In the last two cases
+no data is returned and the current directory is not changed.
+
+- ``00,OK``
+- ``83,NO SUCH DIRECTORY``
+- ``88,NO INFORMATION AVAILABLE``, when no directory is remembered
+
+Firmware versions from 3.0 up to and including 3.16 return
+``99,FUNCTION NOT IMPLEMENTED`` for this command.
 
 DOS_CMD_CREATE_DIR (0x16)
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -341,9 +358,8 @@ directory specified in the “Home Directory” setting under “User
 Interface Settings”. If the directory does not exist, the appropriate
 filesystem error message is reported on the status channel.
 
-The command is executed and then falls through to the “Get Path”
-command; thus it will return the current path which the file browser is
-at.
+When the directory is entered, the command then falls through to the “Get
+Path” command; thus it will return the new current path.
 
 This command has been introduced in version 1.1.
 
