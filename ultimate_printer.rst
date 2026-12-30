@@ -105,8 +105,8 @@ Printer configuration items
      both RAW and ASCII output mode, if the file already exists, the new
      data will be appended to it.
 
--  | **Output type (Plotter)**: SVG ideal or SVG realistic (default is SVG ideal)
-   | Only for the emulation *Commodore 1520 plotter*, see
+-  | **Output type (Plotter)**: SVG Ideal or SVG Realistic (default is SVG Ideal)
+   | Only for the emulation *Commodore 1520 Plotter*, see
      :doc:`howto/plotter`.
 
 -  | **Printer ink density**: Low, Medium or High (default is Medium)
@@ -118,7 +118,7 @@ Printer configuration items
      your needs. *See table below for samples*.
 
 -  | **Printer emulation**: Commodore MPS, Epson FX-80, IBM Graphics
-     Printer, IBM Proprinter, Commodore 1520 plotter (default is
+     Printer, IBM Proprinter, Commodore 1520 Plotter (default is
      Commodore MPS)
    | You can select which instruction set the emulator will recognize.
      Changing from one emulation to another will reset the printer
