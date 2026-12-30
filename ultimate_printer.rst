@@ -105,7 +105,7 @@ Printer configuration items
      both RAW and ASCII output mode, if the file already exists, the new
      data will be appended to it.
 
--  | **Plotter output**: SVG ideal or SVG realistic (default is SVG ideal)
+-  | **Output type (Plotter)**: SVG ideal or SVG realistic (default is SVG ideal)
    | Only for the emulation *Commodore 1520 plotter*, see
      :doc:`howto/plotter`.
 
