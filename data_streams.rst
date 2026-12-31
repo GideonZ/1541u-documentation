@@ -256,6 +256,8 @@ The following modes are supported:
 - 6510 & VIC
 - 1541 Only
 - 6510 & 1541
+- 6510 w/IEC
+- 6510 & VIC w/IEC
 
 Each cycle / memory access occupies one 32-bit word in the output stream. The format of the 6510 and VIC
 streams are equal, with the exception of bit 31, which literally indicates the state of the PHI2 signal
@@ -264,7 +266,9 @@ distinction whether a cycle is a CPU or a VIC cycle is made based on AEC and PHI
 
 The 1541 CPU cycle also occupies one 32-bit word, but the data format is slightly different. The 1541 stream also contains the state of the signals ATN, CLOCK and DATA from the IEC bus, such that the data flow over this cable can be seen as well.
 
-The first 32-bit word consists of a 16-bit sequence number and a reserved 16-bit word. Following this first 32-bit word, 360 data entries follow, each 32-bit. Hence, the payload size of the datagrams is 1444 bytes::
+In the two modes with 'w/IEC', the words of the 6510 and the VIC have the signals ATN, DATA and CLOCK from the IEC bus in bits 30 to 28, in place of GAME#, EXROM# and ROM#.
+
+The first 32-bit word consists of a 16-bit sequence number and a reserved 16-bit word. Following this first 32-bit word, up to 360 data entries follow, each 32-bit. Hence, the payload size of the datagrams is at most 1444 bytes; some are shorter, so use the size of the datagram to find the number of entries. The first datagram after starting the stream may have no entries at all. All values are little endian::
 
   05 16 00 00 xx xx xx xx yy yy yy yy ...
   -seq- resvd |- entry 0 -|- entry 1 -|
@@ -289,9 +293,20 @@ The format of the data entries are as follows:
    - PHI2
    - GAME#
    - EXROM#
+   - ROM#
    - BA
    - IRQ#
-   - ROM#
+   - NMI#
+   - R/W#
+   - Data
+   - Address
+ * - **6510 / VIC w/IEC**
+   - PHI2
+   - ATN
+   - DATA
+   - CLOCK
+   - BA
+   - IRQ#
    - NMI#
    - R/W#
    - Data
@@ -307,6 +322,8 @@ The format of the data entries are as follows:
    - R/W#
    - Data
    - Address
+
+When the VIC stops the CPU (BA = 0), the stream continues. In the mode '6510 Only', the read cycle that the CPU is waiting in is then repeated until BA is 1 again. To follow the program flow, skip the read cycles with BA = 0. Write cycles are not stopped, and are valid with BA = 0 as well.
 
 One way to visualize this stream, is to capture it to a file using a python script, such as found in the repository:  `grab_debug.py`_
 
