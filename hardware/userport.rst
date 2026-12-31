@@ -6,7 +6,19 @@ USER PORT
 .. image:: ../media/hardware/hardware_userport_01.png
    :alt: User Port Extension Header
 	
-**User Port Extension Header**
+**User Port Extension Header of the Ultimate 64**
+
+.. image:: ../media/hardware/hardware_userport_u64e2.jpg
+   :alt: User Port Extension Header of the Ultimate 64 Elite-II, with pin 1 at the lower left
+
+**User Port Extension Header of the Ultimate 64 Elite-II**
+
+.. warning::
+
+   On the Ultimate 64 Elite-II, the header is turned by 180 degrees. Seen with the front edge of the board towards
+   you, pins 1 and A are at the left, with pins 1-13 in the lower row. On the Ultimate 64 they are at the right,
+   with pins 1-13 in the upper row. Pins 10 and 11 carry 12 V, so a cable that is connected the wrong way round
+   may damage the machine or what is connected to it.
 
 === ======= ===================================================================== ===============
 Pin Name    Description                                                           Special Purpose  
@@ -39,12 +51,12 @@ Pin Name    Description                                                         
   P USRCTL1 FPGA Pin, *NOT* 5V tolerant!                                          LED Data
 === ======= ===================================================================== ===============
 	
-*Applies to: Ultimate 64*
+*Applies to: Ultimate 64, Ultimate 64 Elite-II*
 
 Note that the row 1-12 corresponds to the upper row of the User Port card edge fingers on a C64, and that the row A-N
 corresponds to the bottom row of the User Port card edge fingers.
 
-Pin 13 and P, the two left most pins on the header, are added for add features to the user port. One of the intended usages of these two pins is
+Pin 13 and P, the two left most pins on the header (the two right most pins on the Elite-II), are added for add features to the user port. One of the intended usages of these two pins is
 the generation of the "9 V~" on the user port extension board.
 
 There is one other use of pin 13 and P, which is the control of a LED Strip.
@@ -65,6 +77,9 @@ to the accessory.
    :alt: Correct connection Ribbon Cable to the User Port Extension Header
 
 *Pay attention to the orientation!! The red wire should line up with pin 1!!!*
+
+The picture shows an Ultimate 64. On the Ultimate 64 Elite-II, pin 1 is at the other end, next to the small white
+circle on the board. The header has a frame with a gap at the side of pins 1-13, for connectors with a key.
 
 Please make sure the connector is not shifted a whole row, or to the left or to the right:
 
