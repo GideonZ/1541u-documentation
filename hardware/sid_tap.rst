@@ -43,11 +43,11 @@ the two jumpers next to it (P16) select what it carries:
 ========  =====================================================================
 Jumpers   Sound on the jack
 ========  =====================================================================
-Sid       Directly from the installed SID chips, as with the SID-TAP header
-Mix       The analog sound from the audio mixer
+Sid       The raw output of the installed SID chips, not through the mixer
+Mix       The analog sound from the audio mixer of the Ultimate
 ========  =====================================================================
 
-Place both jumpers on the same side: towards *Sid* (as in the picture) or towards *Mix*. Switch the machine off before you
-move them.
+Place both jumpers on the same side: towards *Sid* or towards *Mix*. The picture shows them on *Sid*.
+Switch the machine off before you move them.
 
 The same jack also has an optical S/PDIF output.
