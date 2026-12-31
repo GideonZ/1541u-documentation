@@ -16,9 +16,9 @@ USER PORT
 .. warning::
 
    On the Ultimate 64 Elite-II, the header is turned by 180 degrees. Seen with the front edge of the board towards
-   you, pins 1 and A are at the left, with pins 1-13 in the lower row. On the Ultimate 64 they are at the right,
-   with pins 1-13 in the upper row. Pins 10 and 11 carry 12 V, so a cable that is connected the wrong way round
-   may damage the machine or what is connected to it.
+   you, **pin 1 is in the lower left corner**, with pin A above it. On the Ultimate 64, pin 1 is in the upper right
+   corner, with pin A below it. Pins 10 and 11 carry 12 V, so a cable that is connected the wrong way round may
+   damage the machine or what is connected to it.
 
 === ======= ===================================================================== ===============
 Pin Name    Description                                                           Special Purpose  
