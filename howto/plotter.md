@@ -19,8 +19,11 @@ The plotter is one of the devices that the virtual printer emulates, so it uses 
 | **Emulation** | `Commodore 1520 Plotter` |
 | **Output type (Plotter)** | `SVG Ideal` or `SVG Realistic` |
 
+![Printer Settings with the Commodore 1520 Plotter selected](../media/plotter/menu.png)
+
 The other settings are for the matrix printers. They are greyed out while the plotter is
-selected, and keep their values. **Output type**, without the addition, is one of them. Printer and plotter can't be used at the same time.
+selected, and keep their values. **Output type**, without the addition, is one of them. Printer and
+plotter can't be used at the same time.
 
 **SVG Ideal** draws clean, exact lines. **SVG Realistic** draws the way the
 mechanism does: slanted lines have steps of 0.2 mm, straight ones are a little shaky, and the pen can
@@ -36,7 +39,7 @@ estimate from the drawings in the 1520 manual. The files are larger.
 The settings can be changed with the REST API, like all others:
 
 ```
-curl -X PUT "http://<address>/v1/configs/Printer%20Settings/Emulation?value=Commodore%201520%20plotter"
+curl -X PUT "http://<address>/v1/configs/Printer%20Settings/Emulation?value=Commodore%201520%20Plotter"
 curl -X PUT "http://<address>/v1/configs/Printer%20Settings/Bus%20ID?value=6"
 curl -X PUT "http://<address>/v1/configs/Printer%20Settings/IEC%20printer?value=Enabled"
 ```
@@ -182,4 +185,4 @@ runs down the page, send one letter in each line, as line 110 does.
 
 ## Which models have it
 
-All models with the virtual printer. The first Ultimate-II doesn't have it in its RISC-V firmware.
+All models with the virtual printer, with a firmware newer than 3.16. The first Ultimate-II doesn't have it in its RISC-V firmware.
