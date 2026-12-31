@@ -28,3 +28,26 @@ The SID inputs are not often used. However, if you like to use them, you can use
 side of the header. This connection provides a line-in connection to your SIDs. This has *not* been functionally verified!
 
 Note that the arrow on the board points at pin 2. In other words, the image and table above are the top view of the header.
+
+*Applies to: Ultimate 64*
+
+Audio jack of the Ultimate 64 Elite-II
+======================================
+
+.. figure:: ../media/hardware/hardware_sidtap_u64e2.jpg
+   :alt: Audio jack of the Ultimate 64 Elite-II, with the Sid / Mix jumpers to the left of it
+
+On the Ultimate 64 Elite-II, there is no need to make a cable for the SID-TAP. It has a 3.5mm audio jack at the back, and
+the two jumpers next to it (P16) select what it carries:
+
+========  =====================================================================
+Jumpers   Sound on the jack
+========  =====================================================================
+Sid       Directly from the installed SID chips, as with the SID-TAP header
+Mix       The analog sound from the audio mixer
+========  =====================================================================
+
+Place both jumpers on the same side: towards *Sid* (as in the picture) or towards *Mix*. Switch the machine off before you
+move them.
+
+The same jack also has an optical S/PDIF output.
